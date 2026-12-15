@@ -12,6 +12,9 @@ html, body { margin: 0; height: 100%; }
 body { font-family: "Segoe UI", "Segoe UI Web", "Selawik", "Helvetica Neue", Arial, sans-serif; font-size: 12px; color: #000; background: #f2f2f2; overflow: hidden; }
 button, input, select { font: inherit; color: inherit; }
 svg { display: block; }
+@font-face { font-family: WebManagementSymbols; src: url(/fonts/MgmtMDL2.woff); }
+.battery { height: 32px; display: flex; align-items: center; gap: 5px; padding: 0 10px; font-size: 12px; }
+.battery .glyph { font-family: WebManagementSymbols; font-size: 14px; line-height: 1; }
 
 /* Header */
 .header { position: absolute; top: 0; left: 0; right: 0; height: 32px; background: #0078d7; color: #fff; display: flex; align-items: center; }
@@ -94,6 +97,7 @@ tbody tr:hover { background: #f2f2f2; }
     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M1 3.5h14M1 8h14M1 12.5h14"/></svg>
   </button>
   <span class="title" role="heading" aria-level="1">Apps manager - Windows Device Portal</span>
+  <div class="battery" id="battery" tabindex="0" hidden><span class="glyph" id="batteryIcon"></span><span id="batteryText"></span></div>
   <a class="cmd" href="https://go.microsoft.com/fwlink/?LinkID=735016" target="_blank" rel="noopener">
     <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M4.5 5a2.5 2.5 0 1 1 3.6 2.2C7.4 7.6 7 8.1 7 8.9V9.5"/><circle cx="7" cy="12" r=".4" fill="currentColor"/></svg>Help</a>
   <a class="cmd" href="https://go.microsoft.com/fwlink/?LinkID=785317" target="_blank" rel="noopener">
@@ -432,6 +436,22 @@ tbody tr:hover { background: #f2f2f2; }
   $('refreshBtn').addEventListener('click', loadProcesses);
   setInterval(function () { if (!paused && !document.hidden) loadProcesses(); }, 5000);
 
+  // Battery, as in the phone's own header (controls.js getSystemPowerInformation), checked every minute.
+  var ON_BATTERY = '\ue850\ue851\ue852\ue853\ue854\ue855\ue856\ue857\ue858\ue859\ue83f';
+  var CHARGING = '\ue85a\ue85b\ue85c\ue85d\ue85e\ue85f\ue860\ue861\ue862\ue83e\uea93';
+  function loadBattery() {
+    getJSON('/api/power/battery').then(function (b) {
+      if (!b || !b.BatteryPresent || !b.MaximumCapacity) return;
+      var pct = Math.max(0, Math.min(100, Math.round(b.RemainingCapacity / b.MaximumCapacity * 100)));
+      $('batteryIcon').textContent = (b.AcOnline === 1 ? CHARGING : ON_BATTERY).charAt(Math.floor(pct / 10));
+      $('batteryText').textContent = pct + '%';
+      $('battery').setAttribute('aria-label', 'Battery state: ' + pct + '%');
+      $('battery').hidden = false;
+    }, function () { /* asleep or no battery: keep the last value */ });
+  }
+  setInterval(loadBattery, 60000);
+
+  loadBattery();
   loadPackages();
   loadProcesses();
 })();

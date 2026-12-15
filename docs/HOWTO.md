@@ -45,9 +45,7 @@ To keep the list still while you read it, press **Pause updates**. Press **Resum
 
 ## Use the phone's other pages
 
-The list on the left has the phone's other Device Portal workspaces, such as File explorer, Performance, Device manager and Crash data. They open the phone's own pages through the relay. **Apps manager** brings you back.
-
-Pages that update live over a WebSocket, such as Performance graphs and Realtime ETW tracing, can't update through the relay. See [Technical notes](TECHNICAL.md#limits).
+The list on the left has the phone's other Device Portal workspaces, such as File explorer, Running processes, Performance, Device manager, Networking and Crash data. They open the phone's own pages through the relay, restyled to match. Live views such as the Performance graphs and Realtime ETW tracing update as normal. **Apps manager** brings you back.
 
 ## Pair with the phone
 
@@ -89,6 +87,10 @@ macOS is blocking Python from your local network. Turn on the app you run the re
 - `0x80073CFB`: a package with the same version is already installed but has different contents. Raise the version and rebuild.
 - A certificate error: include the `.cer` the package was signed with.
 - Anything else: check the SHA-256 line (see above), then try the phone's own Apps manager page. It's linked from the yellow bar, or open `http://127.0.0.1:8097/default.htm`.
+
+### A page stays empty
+
+The phone fell asleep while the page was loading. The relay's terminal shows `-> unreachable` for those requests. Wake the phone and reload the page.
 
 ### The page is blank or out of date
 

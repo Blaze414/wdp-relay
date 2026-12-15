@@ -14,18 +14,35 @@ travels in one) are never printed.
 / serves the Apps manager page in portal/index.html, which drives the phone's REST
 API through the relay. Every other path, including the phone's own pages at /default.htm, is relayed.
 """
+import gzip
 import hashlib
 import os
 import http.client
 import http.server
 import re
+import select
+import socket
 import socketserver
 import ssl
 import sys
 import warnings
 
 LISTEN = ('127.0.0.1', 8097)
-PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'portal', 'index.html')
+PORTAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'portal')
+PAGE = os.path.join(PORTAL, 'index.html')
+# Files under /__relay/ come from portal/; theme.css and theme.js restyle the phone's own pages.
+ASSETS = {'/__relay/theme.css': ('theme.css', 'text/css; charset=utf-8'),
+          '/__relay/theme.js': ('theme.js', 'text/javascript; charset=utf-8')}
+INJECT = b'<link rel="stylesheet" href="/__relay/theme.css"><script src="/__relay/theme.js"></script>'
+
+
+def restyle(data, headers):
+    """Add the relay's theme to an HTML page from the phone. Returns the new body."""
+    if headers.get('content-encoding', '').lower() == 'gzip':
+        data = gzip.decompress(data)
+    i = data.lower().find(b'</head>')
+    # Only the main page (it has the header); tool pages are fragments loaded into it.
+    return data[:i] + INJECT + data[i:] if i >= 0 and b'wdp-header' in data else data
 HOP = {'connection', 'keep-alive', 'proxy-connection', 'proxy-authenticate', 'proxy-authorization',
        'te', 'trailer', 'transfer-encoding', 'upgrade'}
 
@@ -64,20 +81,71 @@ def make_handler(upstream, ctx):
         def log_message(self, fmt, *args):
             pass
 
-        def page(self):
-            with open(PAGE, 'rb') as f:
+        def handle(self):
+            try:
+                super().handle()
+            except (BrokenPipeError, ConnectionResetError):
+                pass  # the browser closed the connection first, e.g. by leaving the page
+
+        def page(self, path=PAGE, ctype='text/html; charset=utf-8'):
+            with open(path, 'rb') as f:
                 data = f.read()
             self.send_response(200)
-            self.send_header('Content-Type', 'text/html; charset=utf-8')
+            self.send_header('Content-Type', ctype)
             self.send_header('Cache-Control', 'no-store')
             self.send_header('Content-Length', str(len(data)))
             self.end_headers()
             if self.command != 'HEAD':
                 self.wfile.write(data)
 
+        def tunnel(self):
+            """Pass a WebSocket through: send the upgrade request to the phone, then copy bytes both ways."""
+            try:
+                raw = socket.create_connection((upstream, 443), timeout=10)
+                phone = ctx.wrap_socket(raw, server_hostname=upstream)
+            except OSError:
+                self.send_error(502, 'Cannot reach the phone')
+                return
+            lines = ['%s %s HTTP/1.1' % (self.command, self.path), 'Host: ' + upstream]
+            for k, v in self.headers.items():
+                lk = k.lower()
+                if lk == 'host':
+                    continue
+                if lk in ('origin', 'referer'):
+                    v = v.replace(local, origin)
+                lines.append('%s: %s' % (k, v))
+            phone.sendall(('\r\n'.join(lines) + '\r\n\r\n').encode('latin-1'))
+            print('%s %s -> websocket' % (self.command, self.path.split('?')[0]), flush=True)
+            browser = self.connection
+            phone.settimeout(None)
+            browser.settimeout(None)
+            try:
+                while True:
+                    # TLS may hold decrypted bytes that select() can't see.
+                    ready = [phone] if phone.pending() else select.select([browser, phone], [], [], 300)[0]
+                    if not ready:
+                        break
+                    for src in ready:
+                        data = src.recv(65536)
+                        if not data:
+                            return
+                        (phone if src is browser else browser).sendall(data)
+            except OSError:
+                pass
+            finally:
+                self.close_connection = True
+                phone.close()
+
         def relay(self):
+            if self.headers.get('Upgrade', '').lower() == 'websocket':
+                self.tunnel()
+                return
             if self.command in ('GET', 'HEAD') and self.path.split('?')[0] in ('/', '/index.html'):
                 self.page()
+                return
+            asset = ASSETS.get(self.path.split('?')[0])
+            if asset and self.command in ('GET', 'HEAD'):
+                self.page(os.path.join(PORTAL, asset[0]), asset[1])
                 return
             length = int(self.headers.get('Content-Length') or 0)
             body = self.rfile.read(length) if length else None
@@ -111,11 +179,19 @@ def make_handler(upstream, ctx):
                 self.wfile.write(msg)
                 print('%s %s -> unreachable' % (self.command, self.path.split('?')[0]), flush=True)
                 return
+            rh = {k.lower(): v for k, v in resp.getheaders()}
+            # The phone often sends no Content-Type, so .htm pages count as HTML too.
+            html = resp.status == 200 and ('text/html' in rh.get('content-type', '') or
+                                           self.path.split('?')[0].lower().endswith(('.htm', '.html')))
+            if html:
+                data = restyle(data, rh)
             self.send_response(resp.status, resp.reason)
             for k, v in resp.getheaders():
                 lk = k.lower()
                 if lk in HOP or lk in ('content-length', 'server', 'date'):  # send_response adds its own
                     continue
+                if html and lk in ('content-encoding', 'etag', 'last-modified'):
+                    continue  # the body was changed
                 if lk == 'location':
                     v = v.replace(origin, local)
                 if lk == 'set-cookie':

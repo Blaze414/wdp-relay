@@ -1,0 +1,130 @@
+/* Added by portal_proxy.py to the phone's own Device Portal pages, so they match the relay's Apps manager
+   page (portal/index.html): the same header, workspace list, type sizes, buttons and tables. */
+
+:root {
+  --icon-menu: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.2'%3E%3Cpath d='M1 3.5h14M1 8h14M1 12.5h14'/%3E%3C/svg%3E");
+  --icon-help: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='black' stroke-width='1.3'%3E%3Cpath d='M4.5 5a2.5 2.5 0 1 1 3.6 2.2C7.4 7.6 7 8.1 7 8.9V9.5'/%3E%3Ccircle cx='7' cy='12' r='.6' fill='black'/%3E%3C/svg%3E");
+  --icon-feedback: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='black' stroke-width='1.1'%3E%3Ccircle cx='7' cy='7' r='6'/%3E%3Ccircle cx='4.8' cy='5.6' r='.6' fill='black'/%3E%3Ccircle cx='9.2' cy='5.6' r='.6' fill='black'/%3E%3Cpath d='M4.3 8.4c1.5 1.8 3.9 1.8 5.4 0'/%3E%3C/svg%3E");
+  --icon-power: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='black' stroke-width='1.3'%3E%3Cpath d='M7 1v5.5M4.2 3.2a5 5 0 1 0 5.6 0'/%3E%3C/svg%3E");
+  --icon-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M0 2h8L4 6.5z'/%3E%3C/svg%3E");
+  --icon-up: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M0 6h8L4 1.5z'/%3E%3C/svg%3E");
+  --icon-left: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='black' stroke-width='1.4'%3E%3Cpath d='M6.5 1.5 3 5l3.5 3.5'/%3E%3C/svg%3E");
+  --icon-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='black' stroke-width='1.4'%3E%3Cpath d='M3.5 1.5 7 5 3.5 8.5'/%3E%3C/svg%3E");
+  --icon-back: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='black' stroke-width='1.3'%3E%3Cpath d='M13 7H1.5M6 2.5 1.5 7 6 11.5'/%3E%3C/svg%3E");
+  --icon-forward: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='black' stroke-width='1.3'%3E%3Cpath d='M1 7h11.5M8 2.5 12.5 7 8 11.5'/%3E%3C/svg%3E");
+  --icon-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='black' stroke-width='1.4'%3E%3Cpath d='M1.5 7.5 5 11l7.5-8'/%3E%3C/svg%3E");
+  --icon-gear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='black' stroke-width='1.2'%3E%3Ccircle cx='7' cy='7' r='2.2'/%3E%3Cpath d='M7 .8v2M7 11.2v2M.8 7h2M11.2 7h2M2.6 2.6l1.4 1.4M10 10l1.4 1.4M2.6 11.4 4 10M10 4l1.4-1.4'/%3E%3C/svg%3E");
+}
+
+/* Type */
+body, button, input, select, textarea, .commonButton {
+  font-family: "Segoe UI", "Segoe UI Web", "Selawik", "Helvetica Neue", Arial, sans-serif !important;
+}
+body { font-size: 12px !important; background: #f2f2f2 !important; }
+.wdp-body, .dock-content, .dock-content-host, .dock-content p, .dock-content div, .dock-content span, .dock-content td, .dock-content label, .dock-content li { font-size: 12px; }
+
+/* Header */
+.wdp-header { height: 32px !important; display: flex !important; align-items: center; background: #0078d7 !important; }
+#wdp-menu { height: 32px; }
+.wdp-menu-button { width: 32px !important; height: 32px !important; min-width: 0 !important; margin: 0 !important; padding: 0 !important; color: #fff !important; background: none !important; display: flex !important; align-items: center; justify-content: center; }
+#wdp-titlelabel { font-size: 13px !important; margin-left: 6px !important; flex: 1; color: #fff; white-space: nowrap; }
+.wdp-secondarycommands { height: 32px !important; display: flex !important; align-items: center; float: none !important; width: auto !important; }
+#batteryHeader { height: 32px !important; padding: 0 10px !important; display: flex !important; align-items: center; gap: 5px; color: #fff; }
+#batteryHeaderIcon { font-size: 14px !important; line-height: 1; }
+#batteryHeaderText { font-size: 12px !important; }
+#wdp-powermenu { height: 32px; }
+#webbHelp, #feedback, #wdp-powermenu-button {
+  height: 32px !important; width: auto !important; padding: 0 10px !important; margin: 0 !important;
+  font-size: 12px !important; color: #fff !important; background: none !important; border: 0 !important;
+  display: inline-flex !important; align-items: center; gap: 5px; min-width: 0 !important;
+}
+#webbHelp:hover, #feedback:hover, #wdp-powermenu-button:hover, .wdp-menu-button:hover { background: rgba(255,255,255,.15) !important; }
+
+/* Icons the phone's icon font lacks, redrawn as masks in the current text colour */
+.wdp-menu-button::before, #webbHelp::before, #feedback::before, #wdp-powermenu-button::before, #wdp-powermenu-button::after,
+.wdp-nav-divider-minimizebutton::after, .icon-back::before, .icon-forward::before,
+.slick-sort-indicator-asc::after, .slick-sort-indicator-desc::after, .wdp-menu-toggle::before,
+.wdp-menu-toolalreadyadded .wdp-icon::before, .wdp-nav-show-subworkspace::after {
+  content: "" !important; display: inline-block !important; background: currentColor !important;
+  -webkit-mask: var(--relay-icon) center / contain no-repeat; mask: var(--relay-icon) center / contain no-repeat;
+  font-size: 0 !important; margin: 0 !important; position: static !important;
+}
+.wdp-menu-button::before { --relay-icon: var(--icon-menu); width: 16px; height: 16px; }
+#webbHelp::before { --relay-icon: var(--icon-help); width: 14px; height: 14px; }
+#feedback::before { --relay-icon: var(--icon-feedback); width: 14px; height: 14px; }
+#wdp-powermenu-button::before { --relay-icon: var(--icon-power); width: 14px; height: 14px; }
+#wdp-powermenu-button::after { --relay-icon: var(--icon-down); width: 8px; height: 8px; }
+.wdp-nav-divider-minimizebutton::after { --relay-icon: var(--icon-left); width: 10px; height: 10px; }
+.wdp-nav-minimized .wdp-nav-divider-minimizebutton::after { --relay-icon: var(--icon-right); }
+.icon-back::before { --relay-icon: var(--icon-back); width: 14px; height: 14px; }
+.icon-forward::before { --relay-icon: var(--icon-forward); width: 14px; height: 14px; }
+.slick-sort-indicator-asc::after { --relay-icon: var(--icon-up); width: 7px; height: 7px; }
+.slick-sort-indicator-desc::after { --relay-icon: var(--icon-down); width: 7px; height: 7px; }
+.wdp-menu-toggle::before { --relay-icon: var(--icon-gear); width: 14px; height: 14px; }
+.wdp-menu-toolalreadyadded .wdp-icon::before { --relay-icon: var(--icon-check); width: 12px; height: 12px; }
+.wdp-nav-show-subworkspace::after { --relay-icon: var(--icon-right); width: 8px; height: 8px; }
+
+/* Workspace list */
+#wdp-nav { width: 184px !important; background: #0060ac !important; }
+.wdp-nav-divider { height: 24px !important; display: flex; justify-content: flex-end; }
+.wdp-nav-divider-minimizebutton { width: 24px !important; height: 24px !important; display: flex !important; align-items: center; justify-content: center; color: #fff !important; }
+.wdp-nav-workspaces { width: 184px !important; }
+.wdp-nav-minimized .wdp-nav-workspaces { display: none !important; }
+.wdp-nav-workspace, .wdp-nav-sub-workspace { background: none !important; height: auto !important; padding: 0 !important; }
+.wdp-nav-workspace > a, .wdp-nav-sub-workspace > a {
+  display: block !important; height: 26px !important; line-height: 26px !important; padding: 0 13px !important;
+  font-size: 12px !important; color: #fff !important; text-decoration: none !important; white-space: nowrap;
+}
+.wdp-nav-workspace > a:hover { background: #0068bb !important; }
+.wdp-nav-workspace.wdp-active, .wdp-nav-workspace.wdp-active > a { background: #005496 !important; }
+
+/* Panels */
+#wdp-content { margin: 0 !important; padding: 2px 2px 0 2px !important; }
+.dock-panel { background: #fff !important; }
+.dock-headers { height: auto !important; }
+.dock-header { padding: 6px 4px 0 4px !important; height: auto !important; }
+.dock-header-title { font-size: 19px !important; line-height: 24px !important; padding: 0 0 2px 0 !important; font-weight: 400 !important; }
+.dock-header-close { font-size: 11px !important; opacity: .55; }
+.dock-content-host { padding: 4px 4px 0 4px !important; }
+.sectionHeader, .dock-content h3, .dock-content h4, .installapp-apppackage-heading, .installapp-apppackage-heading label {
+  font-size: 15px !important; font-weight: 400 !important; margin: 12px 0 6px 0 !important; line-height: 20px !important;
+}
+.dock-content a, .dock-content .link { color: #0063b1; }
+
+/* Controls */
+.dock-content button, .dock-content .commonButton, #wdp-alert button, .wdp-menu-dropdown button {
+  height: 23px !important; min-width: 90px; padding: 0 10px !important; margin: 0 4px 4px 0 !important;
+  font-size: 12px !important; background: #ccc !important; color: #000 !important; border: 0 !important; line-height: 23px !important;
+}
+.dock-content button:hover, .dock-content .commonButton:hover { background: #bdbdbd !important; }
+.dock-content button[disabled], .dock-content .commonButton[disabled] { background: #e6e6e6 !important; color: #a6a6a6 !important; }
+.dock-content button.btn-primary { background: #0078d7 !important; color: #fff !important; }
+.dock-content .fileexplorer-navigationbutton { min-width: 32px !important; width: 32px !important; padding: 0 !important; display: inline-flex !important; align-items: center; justify-content: center; }
+.dock-content select, .dock-content input[type="text"], .dock-content input[type="number"], .dock-content input[type="email"],
+.dock-content input[type="password"], .dock-content textarea {
+  font-size: 12px !important; border: 1px solid #999 !important; border-radius: 0 !important; background-color: #fff !important;
+}
+.dock-content select, .dock-content input[type="text"], .dock-content input[type="number"] { height: 20px !important; padding: 0 3px !important; }
+.dock-content input[type="checkbox"], .dock-content input[type="radio"] { width: 15px !important; height: 15px !important; }
+
+/* Tables: slickgrid places rows itself, so only type and colour change here */
+.slick-header-column { font-size: 9px !important; color: #666 !important; }
+.slick-row { background: #fff !important; }
+.slick-row:hover { background: #f2f2f2 !important; }
+.slick-cell { font-size: 12px !important; border-left: 1px solid #e6e6e6; }
+
+/* The page sets its body and content sizes in script for the original 48 px header and 254 px list */
+.wdp-body { height: calc(100vh - 32px) !important; }
+#wdp-nav { height: 100% !important; }
+#wdp-content { flex: 1 1 auto !important; width: auto !important; min-width: 0; height: 100% !important; }
+#wdp-content-wrapper { width: calc(100% - 184px) !important; flex: 1 1 auto; }
+.wdp-nav-minimized #wdp-content-wrapper { width: calc(100% - 24px) !important; }
+.wdp-nav-minimized #wdp-nav, #wdp-nav.wdp-nav-minimized, .wdp-nav-minimized .wdp-nav { width: 24px !important; }
+
+/* Icon buttons keep the phone's icon font and stay plain */
+.symbol, button.symbol, .dock-content button.symbol { font-family: WebManagementSymbols, "Segoe UI Symbol" !important; }
+.dock-content button.symbol, .dock-content button.blackTextButton {
+  background: none !important; min-width: 0 !important; width: auto !important; padding: 0 4px !important;
+  height: 22px !important; line-height: 22px !important; color: #333 !important; font-size: 12px !important;
+}
+.dock-content button.symbol:hover, .dock-content button.blackTextButton:hover { background: #e6e6e6 !important; }

@@ -21,18 +21,20 @@ browser ──HTTP──▶ 127.0.0.1:8097 (portal_proxy.py) ──TLS 1.0──
 
 For each request the relay works as follows:
 
-1. **`GET` or `HEAD` for `/` or `/index.html`.** The relay serves `portal/index.html` from disk with `Cache-Control: no-store`. Nothing goes to the phone.
-2. **Anything else.** The relay reads the whole request body and copies the headers.
+1. **`GET` or `HEAD` for `/` or `/index.html`.** The relay serves `portal/index.html` from disk with `Cache-Control: no-store`. Nothing goes to the phone. `/__relay/theme.css` and `/__relay/theme.js` are served from `portal/` the same way.
+2. **WebSocket upgrades.** A request with `Upgrade: websocket` is tunnelled. The relay opens a TLS connection to the phone and sends the upgrade request (with `Host`, `Origin` and `Referer` rewritten), then copies bytes in both directions until either side closes.
+3. **Anything else.** The relay reads the whole request body and copies the headers.
    - It drops hop-by-hop headers (`Connection`, `Keep-Alive`, `Transfer-Encoding`, `Upgrade` and so on).
    - It sets `Host` to the phone's address.
    - It rewrites `Origin` and `Referer` from `http://127.0.0.1:8097` to `https://<phone>`, so the phone's CSRF checks pass.
-3. **Sending it on.** The relay opens a fresh connection to the phone and sends the request.
+4. **Sending it on.** The relay opens a fresh connection to the phone and sends the request.
    - The connection attempt times out after 10 s, so a sleeping phone fails quickly.
    - After that the timeout is 300 s, because uploading and installing a large package can take minutes.
-4. **The response.** The relay reads the whole response and sends it back.
+5. **The response.** The relay reads the whole response and sends it back.
    - `Location` headers are rewritten back to the relay's address.
+   - The phone's main page (an `.htm` or `text/html` response that contains the portal header) gets the theme added before `</head>`; see below. The relay unzips it first if the phone sent it gzipped, and drops `Content-Encoding`, `ETag` and `Last-Modified`, because the body changed. Tool pages are fragments the main page loads into itself, so they're left alone.
    - `Set-Cookie` headers lose `Secure`, `Domain=` and `SameSite=None`. Otherwise the browser would drop the phone's session and CSRF cookies on plain HTTP, and Safari drops them even on 127.0.0.1.
-5. **Failures.** If the phone can't be reached, the relay answers `502` with a plain-text explanation.
+6. **Failures.** If the phone can't be reached, the relay answers `502` with a plain-text explanation.
 
 The server is threaded (`ThreadingMixIn`), so the page's polling doesn't block an upload.
 
@@ -83,8 +85,22 @@ The colours and sizes are taken from the phone's own `css/common.css`, as render
 
 Icons are inline SVG, because the portal's Segoe MDL2 Assets icon font isn't on a Mac. Text uses Segoe UI where it's installed and falls back to the system sans-serif.
 
+## The phone's own pages
+
+`portal/theme.css` restyles the phone's pages to match the Apps manager page:
+
+- **Header and list:** a 32 px header and a 184 px workspace list with 26 px rows. The page's own sizing assumes a 48 px header and a 254 px list, so the CSS also resizes the body and content wrapper.
+- **Type and controls:** the same 12 px body text, 19 px panel titles, grey 23 px buttons, inputs with a 1 px border, and table type.
+- **Icons:** the header, list and navigation icons are drawn as SVG masks in the text colour. The phone's stylesheet asks for symbols (`\E700`, `\E11B`, `\E170`, `\E07D`, `\E0E2`, `\E27E` and others) that its own icon font, `/fonts/MgmtMDL2.woff`, doesn't contain, so they showed as empty boxes. Icons that the font does contain, such as folders, devices and battery levels, still use it.
+
+Slickgrid positions table rows in script, so row heights stay as the phone sets them.
+
+`portal/theme.js` does two things:
+- It sends *Apps manager* in the list to the relay's page at `/`.
+- It fires a `resize` once the page has loaded, so the page measures the shorter header again.
+
 ## Limits
 
-- **No WebSockets.** The relay drops the `Upgrade` header, so pages that stream over a WebSocket don't update: Performance graphs, Realtime ETW tracing and the original Running processes view. The Apps manager page polls instead.
 - **Whole bodies are buffered.** Requests and responses are held in memory, so a large file download goes through as one block, without a progress bar.
+- **Requests before the WebSocket handshake ends.** The tunnel copies from the raw socket, so bytes the browser sends before the phone answers the upgrade would be lost. Browsers don't send any, so this doesn't happen in practice.
 - **One phone at a time.** Run a second copy with a different `LISTEN` port in the source to reach another phone.

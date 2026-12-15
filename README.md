@@ -4,12 +4,16 @@
 
 Windows 10 Mobile's Device Portal only speaks TLS versions that current browsers refuse outright, with no way past the warning. `wdp-relay` is a single Python file. It listens on `http://127.0.0.1:8097`, on your Mac only, and talks the old TLS to the phone for you.
 
-At `/` it serves its own **Apps manager** page, laid out like the desktop Windows Device Portal. Every other path is passed straight through to the phone, so the phone's own pages still work too.
+At `/` it serves its own **Apps manager** page, laid out like the desktop Windows Device Portal. Every other path is passed straight through to the phone, so the phone's own pages still work too. The relay restyles those pages to match, and passes their WebSockets through, so live views like Performance and Running processes update.
 
 - **Deploy apps:** install an `.appx`, `.appxbundle` or `.xap` with its signing certificate, plus optional or framework packages, with upload progress and the install result.
 - **Installed apps:** see each app's version, publisher, full name and users, then remove or start it.
 - **Running apps:** see the phone's running apps with CPU and memory use, refreshed every 5 seconds, and stop any of them.
-- **Other workspaces:** File explorer, Running processes, Performance, Device manager, Networking, Crash data and the rest open the phone's own pages through the relay.
+- **Other workspaces:** File explorer, Running processes, Performance, Realtime ETW tracing, Device manager, Networking, Crash data and the rest open the phone's own pages, restyled to match the Apps manager page.
+
+![The Apps manager page](docs/apps-manager.jpg)
+
+![The phone's Performance page through the relay, restyled to match](docs/performance.jpg)
 
 Python 3.8 or later, standard library only. No dependencies.
 
@@ -44,4 +48,5 @@ If the phone asks for pairing, open one of the other workspaces in the list and 
 |---|---|
 | `portal_proxy.py` | The relay |
 | `portal/index.html` | The Apps manager page served at `/` |
+| `portal/theme.css`, `portal/theme.js` | The look added to the phone's own pages |
 | `docs/` | How-to guides and technical notes |
