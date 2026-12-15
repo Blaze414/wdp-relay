@@ -11,11 +11,11 @@ At `/` it serves its own **Apps manager** page, laid out like the desktop Window
 - **Running apps:** see the phone's running apps with CPU and memory use, refreshed every 5 seconds, and stop any of them.
 - **Other workspaces:** File explorer, Running processes, Performance, Realtime ETW tracing, Device manager, Networking, Crash data and the rest open the phone's own pages, restyled to match the Apps manager page.
 
-![The Apps manager page](docs/apps-manager.jpg)
+![The Apps manager page](docs/apps-manager.png)
 
-![The phone's Running processes page through the relay, restyled to match and updating live](docs/running-processes.jpg)
+![The phone's Running processes page through the relay, restyled to match and updating live](docs/running-processes.png)
 
-![The phone's Performance page through the relay, restyled to match, with live graphs](docs/performance.jpg)
+![The phone's Performance page through the relay, restyled to match, with live graphs](docs/performance.png)
 
 Python 3.8 or later, standard library only. No dependencies.
 
