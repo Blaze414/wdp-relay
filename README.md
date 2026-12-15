@@ -13,7 +13,9 @@ At `/` it serves its own **Apps manager** page, laid out like the desktop Window
 
 ![The Apps manager page](docs/apps-manager.jpg)
 
-![The phone's Performance page through the relay, restyled to match](docs/performance.jpg)
+![The phone's Running processes page through the relay, restyled to match and updating live](docs/running-processes.jpg)
+
+![The phone's Performance page through the relay, restyled to match, with live graphs](docs/performance.jpg)
 
 Python 3.8 or later, standard library only. No dependencies.
 
