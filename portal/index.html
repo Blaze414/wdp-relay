@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Apps manager - Windows Device Portal</title>
+<link rel="shortcut icon" href="/favicon.ico">
+<!-- Served by portal_proxy.py at /. Talks to the phone's Device Portal REST API through the relay;
+     the phone's own pages stay at /default.htm. -->
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font-family: "Segoe UI", "Segoe UI Web", "Selawik", "Helvetica Neue", Arial, sans-serif; font-size: 12px; color: #000; background: #f2f2f2; overflow: hidden; }
+button, input, select { font: inherit; color: inherit; }
+svg { display: block; }
+
+/* Header */
+.header { position: absolute; top: 0; left: 0; right: 0; height: 32px; background: #0078d7; color: #fff; display: flex; align-items: center; }
+.hamburger { width: 32px; height: 32px; border: 0; background: none; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.hamburger:hover, .cmd:hover { background: rgba(255,255,255,.15); }
+.title { font-size: 13px; margin-left: 6px; flex: 1; white-space: nowrap; }
+.cmd { height: 32px; border: 0; background: none; color: #fff; font-size: 12px; display: flex; align-items: center; gap: 5px; padding: 0 10px; cursor: pointer; text-decoration: none; }
+.power { position: relative; }
+.menu { position: absolute; right: 0; top: 32px; background: #fff; color: #000; border: 1px solid #ccc; box-shadow: 0 2px 6px rgba(0,0,0,.2); min-width: 120px; z-index: 5; }
+.menu button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 6px 12px; cursor: pointer; }
+.menu button:hover { background: #e6e6e6; }
+
+/* Workspaces */
+.nav { position: absolute; top: 32px; left: 0; bottom: 0; width: 184px; background: #0060ac; color: #fff; overflow-y: auto; }
+.collapse { display: flex; justify-content: flex-end; height: 24px; }
+.collapse button { width: 24px; height: 24px; border: 0; background: none; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.nav a { display: block; height: 26px; line-height: 26px; padding: 0 13px; color: #fff; text-decoration: none; font-size: 12px; white-space: nowrap; }
+.nav a:hover { background: #0068bb; }
+.nav a.on { background: #005496; }
+body.nonav .nav { display: none; }
+body.nonav .main { left: 0; }
+
+/* Workspace */
+.main { position: absolute; top: 32px; left: 184px; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 3px; padding: 2px 2px 0 2px; overflow: hidden; }
+.row { display: flex; gap: 3px; }
+.panel { background: #fff; padding: 6px 4px 12px 4px; min-width: 0; }
+.panel h2 { font-size: 19px; font-weight: 400; margin: 0 0 6px 0; line-height: 24px; }
+.deploy { flex: 0 0 523px; }
+.installed { flex: 1; }
+.running { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+
+.tabs { float: left; width: 117px; font-size: 11.5px; margin-right: 8px; }
+.tabs button { display: block; width: 100%; height: 26px; white-space: nowrap; overflow: hidden; border: 0; background: #0078d7; color: #fff; text-align: left; padding: 0 13px; cursor: pointer; }
+.tabs button.on { background: #005a9e; }
+.tabs button:disabled { cursor: default; }
+.form { overflow: hidden; }
+.label { margin: 0 0 6px 0; }
+.file { display: flex; margin-bottom: 9px; }
+.file input[type=text] { width: 316px; height: 20px; border: 1px solid #999; border-right: 0; background: #e6e6e6; padding: 0 4px; }
+.file button { height: 20px; border: 1px solid #999; background: #fff; padding: 0 8px; cursor: pointer; }
+.file button:hover { border-color: #666; }
+.check { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px 0; cursor: pointer; }
+.check input { width: 15px; height: 15px; margin: 0; }
+.primary { height: 23px; min-width: 88px; border: 0; background: #0078d7; color: #fff; padding: 0 12px; cursor: pointer; margin-top: 3px; }
+.primary:hover { background: #106ebe; }
+.primary:disabled { background: #ccc; color: #999; cursor: default; }
+.gray { height: 23px; min-width: 90px; border: 0; background: #ccc; padding: 0 10px; cursor: pointer; }
+.gray:hover { background: #bdbdbd; }
+.gray:disabled { background: #e6e6e6; color: #a6a6a6; cursor: default; }
+.status { margin-top: 6px; min-height: 16px; }
+.err { color: #e81123; }
+
+.user { margin-bottom: 6px; }
+.pick { display: flex; gap: 4px; align-items: center; margin-bottom: 4px; }
+.select { position: relative; width: 370px; }
+.select select { width: 100%; height: 20px; border: 1px solid #999; background: #fff; padding: 0 22px 0 3px; -webkit-appearance: none; appearance: none; border-radius: 0; }
+.select svg { position: absolute; right: 6px; top: 6px; pointer-events: none; }
+.pick .gray { min-width: 86px; }
+.info { line-height: 15px; margin-top: 6px; }
+.info p { margin: 0; }
+.reason { margin: 4px 7px; }
+
+.bar { display: flex; gap: 6px; margin: 2px 0 6px 0; }
+.grid { flex: 1; overflow: auto; min-height: 0; }
+table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+th { color: #666; font-size: 9px; font-weight: 400; text-align: left; padding: 0 8px 4px 8px; height: 18px; border-left: 1px solid #e6e6e6; white-space: nowrap; overflow: hidden; }
+td { height: 26px; padding: 0 8px; border-left: 1px solid #e6e6e6; border-top: 1px solid #f0f0f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+th:first-child, td:first-child { border-left: 0; padding: 0; width: 34px; }
+tbody tr:hover { background: #f2f2f2; }
+.kill { width: 34px; height: 26px; border: 0; background: none; color: #0078d7; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.kill:hover { color: #005a9e; }
+.empty { color: #666; padding: 8px 34px; }
+.alert { background: #fff4ce; border-bottom: 1px solid #e6d28a; padding: 6px 10px; }
+.alert a { color: #0063b1; }
+</style>
+</head>
+<body>
+<div class="header" role="banner">
+  <button class="hamburger" id="hamburger" aria-label="Show or hide the list of workspaces">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M1 3.5h14M1 8h14M1 12.5h14"/></svg>
+  </button>
+  <span class="title" role="heading" aria-level="1">Apps manager - Windows Device Portal</span>
+  <a class="cmd" href="https://go.microsoft.com/fwlink/?LinkID=735016" target="_blank" rel="noopener">
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M4.5 5a2.5 2.5 0 1 1 3.6 2.2C7.4 7.6 7 8.1 7 8.9V9.5"/><circle cx="7" cy="12" r=".4" fill="currentColor"/></svg>Help</a>
+  <a class="cmd" href="https://go.microsoft.com/fwlink/?LinkID=785317" target="_blank" rel="noopener">
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.1"><circle cx="7" cy="7" r="6"/><circle cx="4.8" cy="5.6" r=".5" fill="currentColor"/><circle cx="9.2" cy="5.6" r=".5" fill="currentColor"/><path d="M4.3 8.4c1.5 1.8 3.9 1.8 5.4 0"/></svg>Feedback</a>
+  <div class="power">
+    <button class="cmd" id="powerBtn" aria-haspopup="true" aria-expanded="false">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M7 1v5.5M4.2 3.2a5 5 0 1 0 5.6 0"/></svg>Power
+      <svg width="8" height="8" viewBox="0 0 8 8" fill="currentColor"><path d="M0 2h8L4 6.5z"/></svg>
+    </button>
+    <div class="menu" id="powerMenu" role="menu" hidden>
+      <button role="menuitem" data-power="restart">Restart</button>
+      <button role="menuitem" data-power="shutdown">Shut down</button>
+    </div>
+  </div>
+</div>
+
+<nav class="nav" aria-label="Workspaces">
+  <div class="collapse"><button id="collapse" aria-label="Hide list of workspaces">
+    <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6.5 1.5 3 5l3.5 3.5"/></svg>
+  </button></div>
+  <div id="workspaces"></div>
+</nav>
+
+<main class="main">
+  <div class="alert" id="alert" hidden></div>
+  <div class="row">
+    <section class="panel deploy" aria-labelledby="deployTitle">
+      <h2 id="deployTitle">Deploy apps</h2>
+      <div class="tabs" role="tablist">
+        <button class="on" role="tab" aria-selected="true">Local Storage</button>
+        <button role="tab" disabled aria-label="Network" title="This phone's Device Portal can't do this">Network</button>
+        <button role="tab" disabled aria-label="Run from Network" title="This phone's Device Portal can't do this">Run from Network</button>
+        <button role="tab" disabled aria-label="Install Certificate" title="Add the certificate below instead; it installs with the package">Install Certificate</button>
+      </div>
+      <form class="form" id="deployForm">
+        <p class="label">Select the application package</p>
+        <div class="file" data-accept=".appx,.appxbundle,.xap,.msix,.msixbundle" data-name="app"></div>
+        <p class="label">Select certificate file (.cer) used to sign app package</p>
+        <div class="file" data-accept=".cer" data-name="cert"></div>
+        <label class="check"><input type="checkbox" id="optional">Allow me to select optional packages</label>
+        <div id="optionalRow" hidden><p class="label">Select optional packages</p><div class="file" data-accept=".appx,.appxbundle,.msix,.msixbundle" data-name="optional" data-multiple></div></div>
+        <label class="check"><input type="checkbox" id="framework">Allow me to select framework packages</label>
+        <div id="frameworkRow" hidden><p class="label">Select framework packages</p><div class="file" data-accept=".appx,.appxbundle,.msix,.msixbundle" data-name="framework" data-multiple></div></div>
+        <button class="primary" id="installBtn" type="submit">Install</button>
+        <div class="status" id="installStatus" role="status"></div>
+      </form>
+    </section>
+
+    <section class="panel installed" aria-labelledby="installedTitle">
+      <h2 id="installedTitle">Installed apps</h2>
+      <div class="user" id="user"></div>
+      <div class="pick">
+        <div class="select">
+          <select id="packages" aria-label="Installed apps"></select>
+          <svg width="10" height="7" viewBox="0 0 10 7" fill="none" stroke="#333" stroke-width="1.2"><path d="M1 1l4 4 4-4"/></svg>
+        </div>
+        <button class="gray" id="removeBtn" disabled>Remove</button>
+        <button class="gray" id="startBtn" disabled>Start</button>
+      </div>
+      <p class="reason err" id="reason"></p>
+      <div class="info" id="info"></div>
+    </section>
+  </div>
+
+  <section class="panel running" aria-labelledby="runningTitle">
+    <h2 id="runningTitle">Running apps</h2>
+    <div class="bar">
+      <button class="gray" id="pauseBtn">Pause updates</button>
+      <button class="gray" id="refreshBtn">Refresh apps</button>
+    </div>
+    <div class="grid">
+      <table aria-labelledby="runningTitle">
+        <colgroup><col style="width:34px"><col style="width:16%"><col style="width:16%"><col style="width:7%"><col style="width:9%"><col style="width:8%"><col style="width:8%"><col style="width:20%"><col></colgroup>
+        <thead><tr><th></th><th>Process Name</th><th>Package Name</th><th>CPU</th><th>Private Working Set</th><th>Working Set</th><th>Commit Size</th><th>Package Full Name</th><th>Version</th></tr></thead>
+        <tbody id="processes"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  // This phone's Device Portal workspaces; all but Apps manager open the phone's own pages.
+  var WORKSPACES = ['Apps manager', 'Xbox Live', 'File explorer', 'Running processes', 'Performance',
+    'Realtime ETW tracing', 'Performance tracing', 'Device manager', 'Networking', 'Crash data', 'Scratch'];
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  // The same CSRF handling as the phone's rest.js: every non-GET request echoes the CSRF-Token cookie.
+  function request(method, url, body, onProgress) {
+    return new Promise(function (resolve, reject) {
+      var xhr = new XMLHttpRequest();
+      xhr.open(method, url, true);
+      if (method !== 'GET') {
+        var m = document.cookie.match(/(^|;) ?CSRF-Token=([^;]*)(;|$)/);
+        if (m) xhr.setRequestHeader('X-CSRF-Token', m[2]);
+      }
+      if (onProgress && xhr.upload) xhr.upload.onprogress = function (e) { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+      xhr.onload = function () {
+        var data = null;
+        try { data = xhr.responseText ? JSON.parse(xhr.responseText) : null; } catch (e) { /* not JSON */ }
+        if (xhr.status === 401 || xhr.status === 403) needPairing();
+        if (xhr.status >= 200 && xhr.status < 300) resolve({ status: xhr.status, data: data });
+        else reject(new Error((data && (data.Reason || data.CodeText)) || ('The phone answered ' + xhr.status + (xhr.status === 502 ? ': it may be asleep' : ''))));
+      };
+      xhr.onerror = function () { reject(new Error('The relay is not running')); };
+      xhr.send(body || null);
+    });
+  }
+  function getJSON(url) { return request('GET', url + (url.indexOf('?') < 0 ? '?' : '&') + '_=' + Date.now()).then(function (r) { return r.data; }); }
+
+  function needPairing() {
+    var a = $('alert');
+    a.hidden = false;
+    a.textContent = 'Pair with the phone first: ';
+    var link = el('a', '', 'open the phone’s Device Portal page');
+    link.href = '/default.htm';
+    a.appendChild(link);
+    a.appendChild(document.createTextNode(', enter the code shown on the phone, then come back here.'));
+  }
+
+  // ---- Header and workspaces ----
+  function toggleNav() { document.body.classList.toggle('nonav'); }
+  $('hamburger').addEventListener('click', toggleNav);
+  $('collapse').addEventListener('click', toggleNav);
+
+  WORKSPACES.forEach(function (name) {
+    var a = el('a', name === 'Apps manager' ? 'on' : '', name);
+    a.href = name === 'Apps manager' ? '/' : '/default.htm#' + encodeURIComponent(name);
+    $('workspaces').appendChild(a);
+  });
+
+  var powerMenu = $('powerMenu');
+  $('powerBtn').addEventListener('click', function (e) {
+    e.stopPropagation();
+    powerMenu.hidden = !powerMenu.hidden;
+    this.setAttribute('aria-expanded', String(!powerMenu.hidden));
+  });
+  document.addEventListener('click', function () { powerMenu.hidden = true; });
+  powerMenu.addEventListener('click', function (e) {
+    var what = e.target.getAttribute('data-power');
+    if (!what) return;
+    if (!confirm(what === 'restart' ? 'Restart the phone?' : 'Shut down the phone?')) return;
+    request('POST', '/api/control/' + what).catch(function (err) { alert(err.message); });
+  });
+
+  // ---- Deploy apps ----
+  var files = {};
+  Array.prototype.forEach.call(document.querySelectorAll('.file'), function (box) {
+    var name = box.getAttribute('data-name');
+    var text = el('input');
+    text.type = 'text';
+    text.readOnly = true;
+    text.tabIndex = -1;
+    text.setAttribute('aria-label', box.previousElementSibling.textContent);
+    var picker = el('input');
+    picker.type = 'file';
+    picker.accept = box.getAttribute('data-accept');
+    picker.multiple = box.hasAttribute('data-multiple');
+    picker.hidden = true;
+    var browse = el('button', '', 'Browse...');
+    browse.type = 'button';
+    browse.addEventListener('click', function () { picker.click(); });
+    picker.addEventListener('change', function () {
+      files[name] = Array.prototype.slice.call(picker.files);
+      text.value = files[name].map(function (f) { return f.name; }).join(', ');
+    });
+    box.appendChild(text);
+    box.appendChild(browse);
+    box.appendChild(picker);
+  });
+  $('optional').addEventListener('change', function () { $('optionalRow').hidden = !this.checked; });
+  $('framework').addEventListener('change', function () { $('frameworkRow').hidden = !this.checked; });
+
+  function setStatus(text, isError) {
+    var s = $('installStatus');
+    s.textContent = text;
+    s.className = 'status' + (isError ? ' err' : '');
+  }
+
+  function waitForInstall() {
+    return new Promise(function (resolve, reject) {
+      (function poll() {
+        request('GET', '/api/app/packagemanager/state?_=' + Date.now()).then(function (r) {
+          if (r.status === 204) { setTimeout(poll, 1000); return; } // still installing
+          var d = r.data || {};
+          if (d.Success === false || (d.Code && d.Code !== 0)) reject(new Error(d.CodeText || d.Reason || 'The install failed'));
+          else resolve();
+        }, function (err) {
+          if (/ 404/.test(err.message)) resolve(); // nothing running any more
+          else reject(err);
+        });
+      })();
+    });
+  }
+
+  $('deployForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var app = (files.app || [])[0];
+    if (!app) { setStatus('Select the application package first.', true); return; }
+    // Field names are the file names, as in the phone's own page: app, certificate, then dependencies.
+    var form = new FormData();
+    form.append(app.name, app);
+    (files.cert || []).forEach(function (f) { form.append(f.name, f); });
+    if ($('optional').checked) (files.optional || []).forEach(function (f) { form.append(f.name, f); });
+    if ($('framework').checked) (files.framework || []).forEach(function (f) { form.append(f.name, f); });
+    $('installBtn').disabled = true;
+    setStatus('Uploading…');
+    request('POST', '/api/app/packagemanager/package?package=' + encodeURIComponent(app.name), form, function (p) {
+      setStatus('Uploading ' + Math.round(p * 100) + '%');
+    }).then(function () {
+      setStatus('Installing…');
+      return waitForInstall();
+    }).then(function () {
+      setStatus('Installed ' + app.name);
+      loadPackages(app.name);
+    }, function (err) {
+      setStatus(err.message, true);
+    }).then(function () { $('installBtn').disabled = false; });
+  });
+
+  // ---- Installed apps ----
+  var packages = [];
+  function version(v) { return v ? [v.Major, v.Minor, v.Build, v.Revision].join('.') : ''; }
+  function selected() { return packages[$('packages').selectedIndex]; }
+
+  function showPackage() {
+    var p = selected();
+    var info = $('info');
+    info.textContent = '';
+    $('reason').textContent = '';
+    $('removeBtn').disabled = !p || !p.CanUninstall;
+    $('startBtn').disabled = !p || !p.PackageRelativeId;
+    if (!p) return;
+    if (!p.CanUninstall) $('reason').textContent = p.UninstallDeniedReason || 'This app can’t be removed';
+    var users = (p.RegisteredUsers || []).map(function (u) { return u.UserDisplayName; }).join(', ');
+    [['Version', version(p.Version)], ['Publisher', p.Publisher], ['PackageFullName', p.PackageFullName], ['Users', users]].forEach(function (row) {
+      if (row[1]) info.appendChild(el('p', '', row[0] + ': ' + row[1]));
+    });
+  }
+
+  function loadPackages(prefer) {
+    return getJSON('/api/app/packagemanager/packages').then(function (d) {
+      var keep = selected();
+      packages = ((d && d.InstalledPackages) || []).slice().sort(function (a, b) { return a.Name.localeCompare(b.Name); });
+      var sel = $('packages');
+      sel.textContent = '';
+      var index = 0;
+      packages.forEach(function (p, i) {
+        sel.appendChild(el('option', '', p.Name + (p.IsXAP ? ' (XAP)' : ' (App)')));
+        if (keep && p.PackageFullName === keep.PackageFullName) index = i;
+        if (!keep && p.CanUninstall && !packages[index].CanUninstall) index = i; // start on the first sideloaded app
+        if (prefer && p.PackageFullName.indexOf(prefer.split('_')[0]) === 0) index = i;
+      });
+      sel.selectedIndex = index;
+      showPackage();
+    }, function (err) { $('reason').textContent = err.message; });
+  }
+  $('packages').addEventListener('change', showPackage);
+
+  $('removeBtn').addEventListener('click', function () {
+    var p = selected();
+    if (!p || !confirm('Remove ' + p.Name + '? Its data on the phone is deleted too.')) return;
+    $('removeBtn').disabled = true;
+    request('DELETE', '/api/app/packagemanager/package?package=' + encodeURIComponent(p.PackageFullName))
+      .then(function () { return loadPackages(); }, function (err) { $('reason').textContent = err.message; showPackage(); });
+  });
+
+  $('startBtn').addEventListener('click', function () {
+    var p = selected();
+    if (!p) return;
+    request('POST', '/api/taskmanager/app?appid=' + encodeURIComponent(btoa(p.PackageRelativeId)))
+      .then(function () { setTimeout(loadProcesses, 1500); }, function (err) { $('reason').textContent = err.message; });
+  });
+
+  getJSON('/api/users/activeuser').then(function (u) {
+    var name = u && (u.UserDisplayName || u.UserName || u.SID);
+    if (name) $('user').textContent = 'Current user: ' + name;
+  }, function () { /* the phone has no signed-in user API */ });
+
+  // ---- Running apps ----
+  var paused = false;
+  function size(bytes) {
+    if (!bytes && bytes !== 0) return '';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / 1024 / 1024).toFixed(1) + ' MB';
+  }
+  var KILL = '<svg width="11" height="11" viewBox="0 0 11 11" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1 1l9 9M10 1l-9 9"/></svg>';
+
+  function loadProcesses() {
+    return getJSON('/api/resourcemanager/processes').then(function (d) {
+      var body = $('processes');
+      body.textContent = '';
+      var apps = ((d && d.Processes) || []).filter(function (p) { return p.PackageFullName; });
+      if (!apps.length) {
+        var tr = el('tr');
+        var td = el('td', 'empty', 'No apps are running.');
+        td.colSpan = 9;
+        tr.appendChild(td);
+        body.appendChild(tr);
+        return;
+      }
+      apps.forEach(function (p) {
+        var tr = el('tr');
+        var first = el('td');
+        var kill = el('button', 'kill');
+        kill.innerHTML = KILL;
+        kill.setAttribute('aria-label', 'Stop ' + p.ImageName);
+        kill.addEventListener('click', function () {
+          if (!confirm('Stop ' + p.ImageName + '?')) return;
+          request('DELETE', '/api/taskmanager/process?pid=' + p.ProcessId).then(loadProcesses, function (err) { alert(err.message); });
+        });
+        first.appendChild(kill);
+        tr.appendChild(first);
+        [p.ImageName, p.AppName, (p.CPUUsage || 0).toFixed(2) + '%', size(p.PrivateWorkingSet), size(p.WorkingSetSize),
+          size(p.TotalCommit), p.PackageFullName, version(p.Version)].forEach(function (v) {
+          var td = el('td', '', v || '');
+          td.title = v || '';
+          tr.appendChild(td);
+        });
+        body.appendChild(tr);
+      });
+    }, function () { /* keep the last list; the next poll tries again */ });
+  }
+  $('pauseBtn').addEventListener('click', function () {
+    paused = !paused;
+    this.textContent = paused ? 'Resume updates' : 'Pause updates';
+  });
+  $('refreshBtn').addEventListener('click', loadProcesses);
+  setInterval(function () { if (!paused && !document.hidden) loadProcesses(); }, 5000);
+
+  loadPackages();
+  loadProcesses();
+})();
+</script>
+</body>
+</html>
