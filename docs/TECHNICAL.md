@@ -92,10 +92,10 @@ Icons are inline SVG, because the portal's Segoe MDL2 Assets icon font isn't on 
 - **Header and list:** a 32 px header and a 184 px workspace list with 26 px rows. The page's own sizing assumes a 48 px header and a 254 px list, so the CSS also resizes the body and content wrapper.
 - **Type and controls:** the same 12 px body text, 19 px panel titles, grey 23 px buttons, inputs with a 1 px border, and table type.
 - **Icons:** the header, list and navigation icons are drawn as SVG masks in the text colour. The phone's stylesheet asks for symbols (`\E700`, `\E11B`, `\E170`, `\E07D`, `\E0E2`, `\E27E` and others) that its own icon font, `/fonts/MgmtMDL2.woff`, doesn't contain, so they showed as empty boxes. Icons that the font does contain, such as folders, devices and battery levels, still use it.
+- **Tables:** the same 12 px cells with hairline borders, in 26 px rows.
 
-Slickgrid positions table rows in script, so row heights stay as the phone sets them.
-
-`portal/theme.js` does two things:
+`portal/theme.js` does three things:
+- It wraps `Slick.Grid` so that every table the tools create uses 26 px rows, the same as the Apps manager page. Slickgrid places rows in script from the `rowHeight` option, which every tool sets to 36.5, so CSS alone can't change it. `slick.grid.js` loads before the theme script and the tools load after it, so the wrapper reaches every grid.
 - It sends *Apps manager* in the list to the relay's page at `/`.
 - It fires a `resize` once the page has loaded, so the page measures the shorter header again.
 

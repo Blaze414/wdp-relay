@@ -107,11 +107,16 @@ body { font-size: 12px !important; background: #f2f2f2 !important; }
 .dock-content select, .dock-content input[type="text"], .dock-content input[type="number"] { height: 20px !important; padding: 0 3px !important; }
 .dock-content input[type="checkbox"], .dock-content input[type="radio"] { width: 15px !important; height: 15px !important; }
 
-/* Tables: slickgrid places rows itself, so only type and colour change here */
+/* Tables: theme.js gives every grid 26 px rows; cells match the Apps manager page's table */
 .slick-header-column { font-size: 9px !important; color: #666 !important; }
 .slick-row { background: #fff !important; }
 .slick-row:hover { background: #f2f2f2 !important; }
-.slick-cell { font-size: 12px !important; border-left: 1px solid #e6e6e6; }
+.slick-cell {
+  font-size: 12px !important; padding: 0 8px !important; line-height: 25px !important;
+  border-top: 1px solid #f0f0f0 !important; border-bottom: 0 !important; border-left: 1px solid #e6e6e6;
+  white-space: nowrap; text-overflow: ellipsis;
+}
+.slick-cell .symbol, .slick-cell button { line-height: 25px !important; }
 
 /* The page sets its body and content sizes in script for the original 48 px header and 254 px list */
 .wdp-body { height: calc(100vh - 32px) !important; }
